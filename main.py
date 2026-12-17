@@ -5,11 +5,12 @@ from psycopg.rows import dict_row
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field, field_validator
 LOCAL_SQLITE_PATH=os.getenv('LOCAL_SQLITE_PATH','./data/local_cache.db')
-DATABASE_URL=os.getenv('DATABASE_URL','postgresql://demo:demo@localhost:5432/dualstore')
+DATABASE_URL=os.getenv('DATABASE_URL','')
 app=FastAPI(title='DualStore')
 def local_db():
  p=Path(LOCAL_SQLITE_PATH);p.parent.mkdir(parents=True,exist_ok=True);d=sqlite3.connect(p);d.row_factory=sqlite3.Row;return d
 def initialize():
+ if not DATABASE_URL:raise RuntimeError('DATABASE_URL is required for the canonical PostgreSQL store')
  with local_db() as d:d.execute("CREATE TABLE IF NOT EXISTS local_notes(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT NOT NULL,body TEXT NOT NULL,kind TEXT NOT NULL CHECK(kind IN ('draft','bookmark')))")
  with psycopg.connect(DATABASE_URL,row_factory=dict_row) as d:d.execute("CREATE TABLE IF NOT EXISTS published_documents(id SERIAL PRIMARY KEY,title TEXT NOT NULL,body TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'published')")
 class Note(BaseModel):
